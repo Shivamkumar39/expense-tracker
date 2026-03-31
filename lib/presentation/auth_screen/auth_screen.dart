@@ -38,7 +38,14 @@ class _AuthScreenState extends State<AuthScreen> {
     _successMessage = null;
   }
 
+  void _clearFormFields() {
+    _nameController.clear();
+    _emailController.clear();
+    _passwordController.clear();
+  }
+
   Future<void> _submit() async {
+    // Create a temporary form state for validation
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -59,47 +66,55 @@ class _AuthScreenState extends State<AuthScreen> {
         if (response.user == null || response.session == null) {
           setState(() {
             _errorMessage =
-                'Unable to sign in. Please confirm your email or check your credentials.';
+                'Incorrect email or password. Please try again.';
           });
           return;
         }
 
+        // Ensure user profile exists after successful login
         await _supabase.ensureUserProfileExists(
           userId: response.user!.id,
           email: email,
-          fullName: fullName.isEmpty ? null : fullName,
         );
-        await _supabase.loadUserCurrency();
 
+        await _supabase.loadUserCurrency();
         // AuthGate will navigate automatically via stream.
       } else {
         // ── Sign Up ──────────────────────────────────────────────────────────
+        if (fullName.isEmpty) {
+          setState(() {
+            _errorMessage = 'Please enter your full name.';
+          });
+          return;
+        }
+
         final response = await _supabase.signUp(
           email: email,
           password: password,
-          fullName: fullName.isEmpty ? null : fullName,
+          fullName: fullName,
         );
 
         if (response.user == null) {
           setState(() {
             _errorMessage =
-                'Sign up failed. Please try again with a different email.';
+                'Sign up failed. Email may already be registered. Try signing in instead.';
           });
           return;
         }
 
+        // Create user profile
         await _supabase.upsertUserProfile(
           userId: response.user!.id,
           email: email,
-          fullName: fullName.isEmpty ? null : fullName,
+          fullName: fullName,
         );
 
         if (response.session == null) {
           setState(() {
             _successMessage =
-                'Account created! Please check your email to confirm, then sign in.';
+                'Account created! Please check your email to verify, then sign in.';
             _isLogin = true;
-            _passwordController.clear();
+            _clearFormFields();
           });
           return;
         }
@@ -118,46 +133,10 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<void> _loginWithDemo() async {
-    setState(() {
-      _isLoading = true;
-      _clearMessages();
-    });
-
-    try {
-      final response = await _supabase.signIn(
-        email: 'demo@expensetracker.com',
-        password: 'demo1234',
-      );
-
-      if (response.user == null || response.session == null) {
-        setState(() {
-          _errorMessage = 'Demo login failed. Please try again later.';
-        });
-        return;
-      }
-
-      await _supabase.ensureUserProfileExists(
-        userId: response.user!.id,
-        email: response.user!.email ?? 'demo@expensetracker.com',
-      );
-      await _supabase.loadUserCurrency();
-      // AuthGate stream handles navigation.
-    } on Exception catch (e) {
-      if (!mounted) return;
-      setState(() {
-        final msg = e.toString().replaceFirst('Exception: ', '');
-        _errorMessage = 'Demo login failed: ${_friendlyError(msg)}';
-      });
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
   /// Convert raw Supabase/auth error strings into user-friendly messages.
   String _friendlyError(String raw) {
     final lower = raw.toLowerCase();
-    if (lower.contains('invalid login') || lower.contains('invalid credentials')) {
+    if (lower.contains('invalid login') || lower.contains('invalid credentials') || lower.contains('invalid')) {
       return 'Incorrect email or password. Please try again.';
     }
     if (lower.contains('email not confirmed')) {
@@ -168,6 +147,9 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     if (lower.contains('network') || lower.contains('socket')) {
       return 'Network error. Please check your connection and try again.';
+    }
+    if (lower.contains('password')) {
+      return 'Password must be at least 6 characters.';
     }
     return raw;
   }
@@ -235,7 +217,10 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
-                              return 'Enter your full name';
+                              return 'Please enter your full name';
+                            }
+                            if (v.trim().length < 2) {
+                              return 'Name must be at least 2 characters';
                             }
                             return null;
                           },
@@ -362,7 +347,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
 
                       // ── Toggle sign-in / sign-up ─────────────────────────
                       Center(
@@ -373,7 +358,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   setState(() {
                                     _isLogin = !_isLogin;
                                     _clearMessages();
-                                    _nameController.clear();
+                                    _clearFormFields();
                                   });
                                 },
                           child: Text(
