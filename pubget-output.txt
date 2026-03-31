@@ -1,0 +1,22 @@
+﻿Resolving dependencies...
+flutter : The current Dart SDK version is 3.6.0.
+At line:1 char:1
++ flutter pub get 2>&1 | Out-File -Encoding utf8 pubget-output.txt; Get ...
++ ~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (The current Dart SDK version is 3 
+   .6.0.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Because google_fonts >=4.0.5 <6.3.1 depends on http ^1.0.0 and google_fonts 
+>=6.3.1 requires SDK version >=3.7.0 <4.0.0, google_fonts >=4.0.5 requires 
+http ^1.0.0.
+So, because expance_tracker depends on both http ^0.13.6 and google_fonts 
+^6.1.0, version solving failed.
+
+
+You can try one of the following suggestions to make the pubspec resolve:
+* Try upgrading your constraint on http: flutter pub add http:^1.6.0
+* Consider downgrading your constraint on google_fonts: flutter pub add 
+google_fonts:^4.0.4
+Failed to update packages.

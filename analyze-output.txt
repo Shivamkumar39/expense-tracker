@@ -1,0 +1,12 @@
+﻿Analyzing 2 items...                                            
+
+   info - The private field _dailyLimit could be 'final' - lib\presentation\expenses_screen\expenses_screen.dart:619:10 - prefer_final_fields
+
+flutter : 1 issue found. (ran in 2.8s)
+At line:1 char:1
++ flutter analyze lib/services/supabase_service.dart lib/presentation/e ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (1 issue found. (ran in 2.8s):Stri 
+   ng) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
